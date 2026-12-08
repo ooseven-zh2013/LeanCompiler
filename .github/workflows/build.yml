@@ -1,3 +1,4 @@
+# Free-tier setup: public repo + standard ubuntu-latest runner (4 vCPU / 16 GB, 6 h/job, 10 GB cache).
 name: Build Lean project
 
 on:
