@@ -22,8 +22,7 @@ on:
       timeout-minutes:
         description: "Job timeout in minutes (GitHub-hosted runners cap at 360)"
         required: false
-        default: 360
-        type: number
+        default: "360"
 
 permissions:
   contents: read
@@ -36,7 +35,7 @@ jobs:
   build:
     name: ${{ inputs.repository }}@${{ inputs.ref }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.timeout-minutes }}
+    timeout-minutes: ${{ fromJSON(inputs.timeout-minutes) }}
     steps:
       - name: Free disk space
         run: |
