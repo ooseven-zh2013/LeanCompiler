@@ -1,0 +1,67 @@
+name: Build Lean project
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Target repository (owner/name)"
+        required: true
+        default: leanprover-community/mathlib4
+      ref:
+        description: "Branch, tag or commit to build"
+        required: true
+        default: master
+      toolchain:
+        description: "lean-toolchain override (e.g. leanprover/lean4:v4.37.0); empty keeps the target's own"
+        required: false
+        default: ""
+      build-args:
+        description: "Extra arguments passed to lake build"
+        required: false
+        default: ""
+      timeout-minutes:
+        description: "Job timeout in minutes (GitHub-hosted runners cap at 360)"
+        required: false
+        default: 360
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.repository }}-${{ inputs.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ inputs.repository }}@${{ inputs.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Override lean-toolchain
+        if: inputs.toolchain != ''
+        env:
+          TOOLCHAIN: ${{ inputs.toolchain }}
+        run: printf '%s\n' "$TOOLCHAIN" > lean-toolchain
+
+      - name: Build
+        uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+          lint: false
+          use-mathlib-cache: auto
+          use-github-cache: true
+          build-args: ${{ inputs.build-args }}
